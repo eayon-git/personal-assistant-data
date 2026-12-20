@@ -19,16 +19,16 @@
 ## 数据契约
 
 - 明文 payload：`schema: "personal-assistant-brief-payload/1"`，`data` 包含 `snapshot`、`triage`、`quickCopy`、`workbenchConfig`。
-- 加密 envelope：`schema: "personal-assistant-brief-envelope/1"`、`alg: "AES-256-GCM"`、`keyId: "v1"`、`iv`、`ciphertext`、`generatedAt`、`publishedAt`、`payloadBytes`、`payloadSha256`。
+- 加密 envelope：`schema: "personal-assistant-brief-envelope/1"`、`alg: "AES-256-GCM"`、`keyId: "v1"`、`compressed: "gzip" | "none"`（省略视为 `none`）、`iv`、`ciphertext`、`generatedAt`、`publishedAt`、`payloadBytes`、`payloadSha256`。明文 payload 默认 gzip 压缩后再加密，体积约减少三分之二。
 - 校验定义位于本地工程 `assistant-data/schema/`。
 
 ## 更新方式
 
 每日早报任务在云电脑生成 Markdown 与结构化 payload 后：
 
-1. 用 `publish_latest.py --in latest.plain.json --out latest.json` 校验并加密；
-2. 以 GitHub 连接器或本机已登录的 `gh` CLI 更新 `latest.json` 与 `archive/YYYY-MM-DD.json`；
-3. 工作台首页点击「刷新」或重新打开即可看到新数据，无需重新发布工作台版本。
+1. 用 `publish_latest.py --in latest.plain.json --out latest.json` 校验并加密（默认 gzip；`--no-compress` 可兼容旧客户端）；
+2. 云电脑稳定工作区 `/home/user/Doubao/personal-assistant/` 执行 `scripts/publish_to_github.sh output/latest.plain.json`：通过 SSH 部署密钥提交 `latest.json` 与 `archive/YYYY-MM-DD.json`，再运行 `verify_remote.py` 校验；本机 PC 也可用 `assistant-data/scripts/publish-github.ps1` 通过 `gh api` 上传；
+3. GitHub Raw 有约 5 分钟边缘缓存（jsDelivr 最长 12 小时），刚发布后若工作台仍显示旧快照，稍等几分钟后点「刷新」即可，无需重新发布工作台版本。
 
 ## 安全说明
 
